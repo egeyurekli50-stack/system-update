@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-echo "[0/5] download android sdk"
+echo "[0/6] download android sdk"
 mkdir -p ~/sdk/cmdline-tools
 cd ~/sdk/cmdline-tools
 curl -sSLo cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
@@ -10,11 +10,11 @@ mv cmdline-tools latest
 export ANDROID_HOME=$HOME/sdk
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-echo "[1/5] install platform + build-tools"
+echo "[1/6] install platform + build-tools"
 yes | sdkmanager --licenses > /dev/null 2>&1 || true
 sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
-echo "[2/5] install kotlin"
+echo "[2/6] install kotlin"
 curl -sSL https://github.com/JetBrains/kotlin/releases/download/v1.9.24/kotlin-compiler-1.9.24.zip -o /tmp/kotlin.zip
 unzip -q /tmp/kotlin.zip -d /tmp
 export PATH="/tmp/kotlinc/bin:$PATH"
@@ -25,24 +25,23 @@ PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
 cd "$GITHUB_WORKSPACE"
 rm -rf build && mkdir -p build/gen build/obj build/apk
 
-echo "[3/5] aapt2 link"
+echo "[3/6] aapt2 link"
 "$BUILD_TOOLS/aapt2" link \
     -o build/apk/base.apk \
     -I "$PLATFORM" \
     --manifest AndroidManifest.xml \
     --java build/gen
 
-echo "[4/5] kotlinc"
-kotlinc MainActivity.kt \
-    -classpath "$PLATFORM" \
-    -d build/obj
+echo "[4/6] kotlinc"
+kotlinc MainActivity.kt -classpath "$PLATFORM" -d build/obj
 
-echo "[5/5] d8 + zipalign + sign"
+echo "[5/6] d8"
 "$BUILD_TOOLS/d8" --release \
     --lib "$PLATFORM" \
     --output build/apk \
-    build/obj/*.class
+    build/obj/com/seyit/launcher/*.class
 
+echo "[6/6] zipalign + sign"
 "$BUILD_TOOLS/zipalign" -f 4 build/apk/base.apk build/apk/aligned.apk
 
 keytool -genkey -v -keystore build/apk/debug.keystore \
