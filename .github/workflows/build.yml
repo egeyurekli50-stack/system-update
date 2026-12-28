@@ -17,10 +17,58 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Download SDK
+        run: |
+          mkdir -p $HOME/sdk/cmdline-tools
+          cd $HOME/sdk/cmdline-tools
+          curl -sSLo cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdline.zip
+          mv cmdline-tools latest
+          echo "$HOME/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "ANDROID_HOME=$HOME/sdk" >> $GITHUB_ENV
+
+      - name: Install platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Download Kotlin
+        run: |
+          curl -sSL https://github.com/JetBrains/kotlin/releases/download/v1.9.24/kotlin-compiler-1.9.24.zip -o /tmp/kotlin.zip
+          unzip -q /tmp/kotlin.zip -d /tmp
+          echo "/tmp/kotlinc/bin" >> $GITHUB_PATH
+
       - name: Build APK
         run: |
-          chmod +x build.sh
-          bash build.sh
+          set -e
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          PLAT="$ANDROID_HOME/platforms/android-34/android.jar"
+          
+          rm -rf build && mkdir -p build/gen build/obj build/dex build/apk
+          
+          # 1. Manifest + resources
+          $BT/aapt2 link -o build/apk/base.apk -I "$PLAT" --manifest AndroidManifest.xml --java build/gen
+          
+          # 2. Kotlin -> class
+          kotlinc MainActivity.kt -classpath "$PLAT" -d build/obj
+          
+          # 3. class -> dex
+          $BT/d8 --release --lib "$PLAT" --output build/dex build/obj/com/seyit/launcher/*.class
+          
+          # 4. dex'i apk'ya göm (zip -j ile)
+          cd build/dex
+          zip -j ../apk/base.apk classes.dex
+          cd ../..
+          
+          # 5. hizala + imzala
+          $BT/zipalign -f 4 build/apk/base.apk build/apk/aligned.apk
+          keytool -genkey -v -keystore build/apk/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Debug" 2>/dev/null
+          $BT/apksigner sign --ks build/apk/debug.keystore --ks-pass pass:android --key-pass pass:android --out build/apk/app-debug.apk build/apk/aligned.apk
+          
+          echo "=== APK ICERIGI ==="
+          unzip -l build/apk/app-debug.apk
+          echo "=== BOYUT ==="
+          ls -lh build/apk/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
