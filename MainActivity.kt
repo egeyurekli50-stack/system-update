@@ -1,23 +1,22 @@
 package com.seyit.launcher
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.widget.TextView
 import android.view.Gravity
-import android.graphics.Color
 import android.widget.LinearLayout
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.TextView
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private val apps = listOf(
-        "com.google.android.youtube" to "YouTube",
-        "com.android.settings" to "Ayarlar",
-        "com.android.camera2" to "Kamera",
-        "com.android.chrome" to "Chrome",
-        "com.google.android.apps.maps" to "Maps"
+        "com.google.android.youtube",
+        "com.android.settings",
+        "com.android.camera2",
+        "com.android.chrome",
+        "com.google.android.apps.maps"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,7 +26,6 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(60, 0, 60, 0)
-            setBackgroundColor(Color.parseColor("#0a0a0f"))
         }
 
         val title = TextView(this).apply {
@@ -39,7 +37,6 @@ class MainActivity : AppCompatActivity() {
         val sub = TextView(this).apply {
             text = "şaka"
             textSize = 14f
-            setTextColor(Color.parseColor("#666666"))
             gravity = Gravity.CENTER
             setPadding(0, 20, 0, 0)
         }
@@ -57,7 +54,7 @@ class MainActivity : AppCompatActivity() {
         val selected = apps.shuffled().take(3)
 
         var delay = 0L
-        for ((pkg, _) in selected) {
+        for (pkg in selected) {
             Handler(Looper.getMainLooper()).postDelayed({
                 try {
                     val intent = packageManager.getLaunchIntentForPackage(pkg)
