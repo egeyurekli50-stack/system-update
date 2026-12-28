@@ -43,28 +43,36 @@ jobs:
           set -e
           BT="$ANDROID_HOME/build-tools/34.0.0"
           PLAT="$ANDROID_HOME/platforms/android-34/android.jar"
-          
+          KOTLIN_STDLIB="/tmp/kotlinc/lib/kotlin-stdlib.jar"
+
           rm -rf build && mkdir -p build/gen build/obj build/dex build/apk
-          
-          # 1. Manifest + resources
+
+          echo "--- aapt2 link ---"
           $BT/aapt2 link -o build/apk/base.apk -I "$PLAT" --manifest AndroidManifest.xml --java build/gen
-          
-          # 2. Kotlin -> class
+
+          echo "--- kotlinc ---"
           kotlinc MainActivity.kt -classpath "$PLAT" -d build/obj
-          
-          # 3. class -> dex
-          $BT/d8 --release --lib "$PLAT" --output build/dex build/obj/com/seyit/launcher/*.class
-          
-          # 4. dex'i apk'ya göm (zip -j ile)
+
+          echo "--- d8 (kotlin-stdlib dahil) ---"
+          $BT/d8 --release --lib "$PLAT" --output build/dex \
+              build/obj/com/seyit/launcher/*.class \
+              "$KOTLIN_STDLIB"
+
+          echo "--- dex dosyalarini listele ---"
+          ls -la build/dex/
+
+          echo "--- dex'i apk'ya ekle (jar uf) ---"
+          cp build/apk/base.apk build/apk/tmp.apk
           cd build/dex
-          zip -j ../apk/base.apk classes.dex
+          jar uf ../apk/tmp.apk classes.dex
           cd ../..
-          
-          # 5. hizala + imzala
+          mv build/apk/tmp.apk build/apk/base.apk
+
+          echo "--- zipalign + sign ---"
           $BT/zipalign -f 4 build/apk/base.apk build/apk/aligned.apk
           keytool -genkey -v -keystore build/apk/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Debug" 2>/dev/null
           $BT/apksigner sign --ks build/apk/debug.keystore --ks-pass pass:android --key-pass pass:android --out build/apk/app-debug.apk build/apk/aligned.apk
-          
+
           echo "=== APK ICERIGI ==="
           unzip -l build/apk/app-debug.apk
           echo "=== BOYUT ==="
