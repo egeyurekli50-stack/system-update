@@ -17,16 +17,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install platform and kotlin
-        run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
-          curl -s https://get.sdkman.io | bash
-          source "$HOME/.sdkman/bin/sdkman-init.sh"
-          sdk install kotlin
-
       - name: Build APK
         run: |
           chmod +x build.sh
