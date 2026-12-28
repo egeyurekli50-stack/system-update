@@ -23,7 +23,7 @@ BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
 PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
 
 cd "$GITHUB_WORKSPACE"
-rm -rf build && mkdir -p build/gen build/obj build/apk
+rm -rf build && mkdir -p build/gen build/obj build/dex build/apk
 
 echo "[3/6] aapt2 link"
 "$BUILD_TOOLS/aapt2" link \
@@ -38,10 +38,14 @@ kotlinc MainActivity.kt -classpath "$PLATFORM" -d build/obj
 echo "[5/6] d8"
 "$BUILD_TOOLS/d8" --release \
     --lib "$PLATFORM" \
-    --output build/apk \
+    --output build/dex \
     build/obj/com/seyit/launcher/*.class
 
-echo "[6/6] zipalign + sign"
+echo "[6/6] add classes.dex + zipalign + sign"
+cd build/dex
+zip -q ../apk/base.apk classes.dex
+cd "$GITHUB_WORKSPACE"
+
 "$BUILD_TOOLS/zipalign" -f 4 build/apk/base.apk build/apk/aligned.apk
 
 keytool -genkey -v -keystore build/apk/debug.keystore \
@@ -56,5 +60,6 @@ keytool -genkey -v -keystore build/apk/debug.keystore \
     --out build/apk/app-debug.apk \
     build/apk/aligned.apk
 
+ls -lh build/apk/app-debug.apk
 echo ""
 echo "APK hazır: build/apk/app-debug.apk"
